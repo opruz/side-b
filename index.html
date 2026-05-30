@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Music Release</title>
+  <style>
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      background: #0e0e0e;
+      color: #fff;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    }
+
+    /* ─── Nav ───────────────────────────────────────────── */
+
+    .nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 32px;
+      height: 52px;
+      background: #0e0e0e;
+      border-bottom: 1px solid #1a1a1a;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .nav-logo {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: #fff;
+      cursor: pointer;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 32px;
+      list-style: none;
+    }
+
+    .nav-links a {
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #666;
+      text-decoration: none;
+      transition: color 0.15s;
+    }
+
+    .nav-links a:hover { color: #fff; }
+
+    .nav-links a.active { color: #fff; }
+
+    .nav-right {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .nav-cart {
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #666;
+      cursor: pointer;
+      transition: color 0.15s;
+      background: none;
+      border: none;
+    }
+
+    .nav-cart:hover { color: #fff; }
+
+    /* ─── Record Player ─────────────────────────────────── */
+
+    .player-section { width: 100%; }
+
+    .player-stage {
+      position: relative;
+      width: 100%;
+      line-height: 0;
+    }
+
+    .player-stage .base {
+      width: 100%;
+      display: block;
+      pointer-events: none;
+      user-select: none;
+    }
+
+    .tonearm-wrapper {
+      position: absolute;
+      top:   -0.4%;
+      left:  28.6%;
+      width:  9.5%;
+      cursor: grab;
+      user-select: none;
+    }
+
+    .tonearm-wrapper.dragging { cursor: grabbing; }
+
+    .tonearm {
+      width: 100%;
+      display: block;
+      pointer-events: none;
+      transform-origin: 27.2% 0.0%;
+      transform: rotate(0deg);
+      transition: transform 1.2s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+    }
+
+    /* ─── Controls ──────────────────────────────────────── */
+
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      padding: 16px 32px;
+      background: #141414;
+      border-top: 1px solid #1e1e1e;
+    }
+
+    .file-label {
+      font-size: 11px;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: #666;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .file-label:hover { color: #aaa; }
+    #audioFile { display: none; }
+
+    .file-name {
+      font-size: 13px;
+      color: #888;
+      max-width: 260px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .controls-right { display: flex; gap: 10px; margin-left: auto; }
+
+    .btn {
+      background: transparent;
+      color: #fff;
+      border: 1px solid #333;
+      padding: 8px 24px;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      border-radius: 2px;
+      cursor: pointer;
+      transition: background 0.12s, border-color 0.12s, color 0.12s;
+    }
+    .btn:hover:not(:disabled) { background: #fff; color: #000; border-color: #fff; }
+    .btn:disabled { opacity: 0.2; cursor: not-allowed; }
+
+    /* ─── Shop ──────────────────────────────────────────── */
+
+    .shop-section { padding: 80px 48px 120px; border-top: 1px solid #1a1a1a; }
+    .shop-label {
+      font-size: 10px;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: #444;
+      margin-bottom: 40px;
+    }
+    .product-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
+    .product-card { cursor: pointer; }
+    .product-thumb {
+      aspect-ratio: 1;
+      background: #181818;
+      border-radius: 2px;
+      margin-bottom: 14px;
+      overflow: hidden;
+    }
+    .product-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.3s ease;
+    }
+    .product-card:hover .product-thumb img { transform: scale(1.03); }
+    .product-name { font-size: 13px; color: #ccc; margin-bottom: 5px; }
+    .product-price { font-size: 12px; color: #555; }
+
+    .see-more-wrap {
+      margin-top: 48px;
+      text-align: center;
+    }
+
+    .see-more-btn {
+      background: transparent;
+      color: #666;
+      border: 1px solid #2a2a2a;
+      padding: 10px 36px;
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      border-radius: 2px;
+      cursor: pointer;
+      transition: color 0.15s, border-color 0.15s;
+    }
+    .see-more-btn:hover { color: #ccc; border-color: #555; }
+  </style>
+</head>
+<body>
+
+  <nav class="nav">
+    <span class="nav-logo">Side B</span>
+    <ul class="nav-links">
+      <li><a href="#" class="active">Music</a></li>
+      <li><a href="#">Store</a></li>
+      <li><a href="#">Tour</a></li>
+      <li><a href="#">News</a></li>
+      <li><a href="#">About</a></li>
+    </ul>
+    <div class="nav-right">
+      <button class="nav-cart">Cart (0)</button>
+    </div>
+  </nav>
+
+  <section class="player-section">
+    <div class="player-stage" id="playerStage">
+      <img class="base" src="assets/record-player.png" alt="">
+      <div class="tonearm-wrapper" id="tonearmWrapper">
+        <img class="tonearm" id="tonearm" src="assets/vinyl-tonearm.png" alt="">
+      </div>
+    </div>
+
+    <div class="controls">
+      <label class="file-label" for="audioFile">↑ Load track</label>
+      <input type="file" id="audioFile" accept="audio/*">
+      <span class="file-name" id="fileName">Loading preview…</span>
+      <div class="controls-right">
+        <button class="btn" id="playBtn"  disabled>Play</button>
+        <button class="btn" id="pauseBtn" disabled>Pause</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="shop-section">
+    <p class="shop-label">Shop</p>
+    <div class="product-grid">
+      <div class="product-card">
+        <div class="product-thumb"><img src="assets/adult_smiley.png.webp" alt="Nirvana Smiley Tee"></div>
+        <div class="product-name">Nirvana Smiley Tee</div>
+        <div class="product-price">$36</div>
+      </div>
+      <div class="product-card">
+        <div class="product-thumb"><img src="assets/NRV_RED_BOTH_1200X1200_NEW.png.webp" alt="In Utero Tee"></div>
+        <div class="product-name">In Utero Tee</div>
+        <div class="product-price">$36</div>
+      </div>
+      <div class="product-card">
+        <div class="product-thumb"><img src="assets/unplugged_crew_e3e4ec81-c802-4c8d-9fc1-937988308467.png.webp" alt="Unplugged in New York Crewneck Sweatshirt (Black)"></div>
+        <div class="product-name">Unplugged in New York Crewneck Sweatshirt (Black)</div>
+        <div class="product-price">$92</div>
+      </div>
+      <div class="product-card">
+        <div class="product-thumb"><img src="assets/Nirvana_Incesticide_Tee_Celery.png.webp" alt="Incesticide Tee (Celery)"></div>
+        <div class="product-name">Incesticide Tee (Celery)</div>
+        <div class="product-price">$36</div>
+      </div>
+    </div>
+    <div class="see-more-wrap">
+      <button class="see-more-btn">See more</button>
+    </div>
+  </section>
+
+  <audio id="audio"></audio>
+
+  <script>
+    const audio      = document.getElementById('audio');
+    const wrapper    = document.getElementById('tonearmWrapper');
+    const tonearm    = document.getElementById('tonearm');
+    const playBtn    = document.getElementById('playBtn');
+    const pauseBtn   = document.getElementById('pauseBtn');
+    const fileInput  = document.getElementById('audioFile');
+    const fileNameEl = document.getElementById('fileName');
+
+    const ANGLE_RESTING    =   0.0;
+    const ANGLE_PLAY_OUTER = -21.0;
+    const ANGLE_PLAY_INNER = -37.0;
+
+    let state        = 'resting';
+    let currentAngle = ANGLE_RESTING;
+    let sweepRAF     = null;
+    let lastTS       = null;
+
+    // ── Arm movement ───────────────────────────────────────────
+    function setAngle(deg, animated = false) {
+      currentAngle = deg;
+      tonearm.style.transition = animated
+        ? 'transform 1.2s cubic-bezier(0.25, 0.46, 0.45, 0.94)'
+        : 'none';
+      tonearm.style.transform = `rotate(${deg}deg)`;
+    }
+
+    function cancelSweep() {
+      if (sweepRAF) { cancelAnimationFrame(sweepRAF); sweepRAF = null; }
+      lastTS = null;
+    }
+
+    function startSweep() {
+      cancelSweep();
+      const totalSweep = Math.abs(ANGLE_PLAY_OUTER - ANGLE_PLAY_INNER);
+
+      function tick(ts) {
+        if (state !== 'playing') return;
+        if (lastTS === null) lastTS = ts;
+        const dt = (ts - lastTS) / 1000;
+        lastTS = ts;
+        const duration  = isFinite(audio.duration) ? audio.duration : 60;
+        const degPerSec = totalSweep / duration;
+        const next      = currentAngle - degPerSec * dt;
+        if (next <= ANGLE_PLAY_INNER) { setAngle(ANGLE_PLAY_INNER); return; }
+        setAngle(next);
+        sweepRAF = requestAnimationFrame(tick);
+      }
+
+      sweepRAF = requestAnimationFrame(tick);
+    }
+
+    function returnToRest() {
+      cancelSweep();
+      state = 'resting';
+      setAngle(ANGLE_RESTING, true);
+    }
+
+    function beginPlay() {
+      state = 'playing';
+      if (audio.paused && audio.src) audio.play();
+      startSweep();
+      playBtn.disabled  = true;
+      pauseBtn.disabled = false;
+    }
+
+    function liftNeedle() {
+      audio.pause();
+      returnToRest();
+      playBtn.textContent = 'Play';
+      playBtn.disabled    = !audio.src;
+      pauseBtn.disabled   = true;
+    }
+
+    // ── Drag to rotate needle ──────────────────────────────────
+    let drag = null;
+
+    wrapper.addEventListener('mousedown', (e) => {
+      e.preventDefault();
+      cancelSweep();
+      tonearm.style.transition = 'none';
+      wrapper.classList.add('dragging');
+      drag = true;
+    });
+
+    document.addEventListener('mousemove', (e) => {
+      if (!drag) return;
+      const newAngle = Math.max(
+        ANGLE_PLAY_INNER - 5,
+        Math.min(ANGLE_RESTING + 10, currentAngle - e.movementX * 0.35)
+      );
+      setAngle(newAngle);
+    });
+
+    document.addEventListener('mouseup', () => {
+      if (!drag) return;
+      drag = null;
+      wrapper.classList.remove('dragging');
+
+      if (currentAngle <= ANGLE_PLAY_OUTER) {
+        // Dropped on record — play from current arm position
+        beginPlay();
+      } else {
+        // Lifted off record
+        liftNeedle();
+      }
+    });
+
+    // ── Auto-load Spotify preview on page load ─────────────────
+    (async () => {
+      try {
+        const res  = await fetch('/api/preview');
+        const { url } = await res.json();
+        if (url) {
+          audio.src = url;
+          fileNameEl.textContent = 'Come As You Are — Nirvana';
+          playBtn.disabled = false;
+        } else {
+          fileNameEl.textContent = 'No preview available — load a track';
+        }
+      } catch {
+        fileNameEl.textContent = 'Preview unavailable — load a track';
+      }
+    })();
+
+    // ── File load (fallback) ───────────────────────────────────
+    fileInput.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      if (audio.src) URL.revokeObjectURL(audio.src);
+      audio.src = URL.createObjectURL(file);
+      fileNameEl.textContent = file.name;
+      returnToRest();
+      playBtn.textContent = 'Play';
+      playBtn.disabled    = false;
+      pauseBtn.disabled   = true;
+    });
+
+    // ── Button controls ────────────────────────────────────────
+    playBtn.addEventListener('click', () => {
+      if (!audio.src) return;
+
+      if (state === 'resting') {
+        setAngle(ANGLE_PLAY_OUTER, true);
+        state = 'playing';
+        playBtn.disabled  = true;
+        pauseBtn.disabled = false;
+        setTimeout(() => {
+          audio.play();
+          startSweep();
+        }, 1200);
+      } else if (state === 'paused') {
+        beginPlay();
+      }
+    });
+
+    pauseBtn.addEventListener('click', () => {
+      if (state !== 'playing') return;
+      audio.pause();
+      state = 'paused';
+      cancelSweep();
+      playBtn.textContent = 'Resume';
+      playBtn.disabled    = false;
+      pauseBtn.disabled   = true;
+    });
+
+    audio.addEventListener('ended', () => {
+      returnToRest();
+      playBtn.textContent = 'Play';
+      playBtn.disabled    = false;
+      pauseBtn.disabled   = true;
+    });
+  </script>
+
+</body>
+</html>
